@@ -6,9 +6,14 @@ website where each visitor uses their own camera — instead it's packaged into 
 **Windows app the user runs locally**, which opens in their browser at
 `http://127.0.0.1:5000`. Their camera → their screen, no Python install needed.
 
-This is the natural distribution model for this app. (A true multi-user *website*
-would require porting the whole MediaPipe + GRU pipeline into the browser — a much
-larger rewrite, deliberately not done here.)
+This is the natural distribution model for the **Flask/desktop** build.
+
+> **There is now also a browser build** in [`web/`](web/) that *does* run the whole
+> MediaPipe + GRU pipeline client-side (TensorFlow.js + `@mediapipe/tasks-vision`),
+> so it can be hosted as a static website (e.g. Vercel) where each visitor uses
+> their own camera — nothing runs on the server and nothing is uploaded. See
+> [`web/README.md`](web/README.md). The rest of this document covers the desktop
+> `.exe` packaging, which is unchanged.
 
 ## Build it
 
