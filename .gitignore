@@ -23,3 +23,5 @@ ProjectS.rar
 Thumbs.db
 .vscode/
 .idea/
+.vercel
+.env*

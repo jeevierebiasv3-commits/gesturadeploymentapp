@@ -1,0 +1,14 @@
+# Only web/ is deployed (see outputDirectory in vercel.json).
+# Everything below is training / desktop / dataset material that the static
+# site does not need — keeping it out makes builds far smaller and faster.
+venv/
+__pycache__/
+sequences/
+*.mp4
+*.h5
+*.csv
+*.py
+*.ps1
+*.spec
+*.md
+!web/**
