@@ -380,13 +380,25 @@ engine.onReady(() => {
   cameraReady = true;
   camHud.hidden = false;
 });
+// getUserMedia reports very different problems through `err.name`; collapsing
+// them all into "check permissions" sends people to the one setting that is
+// usually fine. Name the actual cause instead — "camera busy" in particular is
+// easy to hit, since any other app holding the webcam (including this project's
+// own Flask build, app_sequence.py) locks it exclusively on Windows.
+const CAMERA_ERRORS = {
+  NotAllowedError: 'Camera blocked — allow camera access for this site and reload.',
+  NotFoundError: 'No camera found — connect a webcam and reload.',
+  NotReadableError: 'Camera is in use by another app — close anything else using the webcam (including a running app_sequence.py / Gestura desktop build or another tab of this page) and reload.',
+  OverconstrainedError: 'No camera matched the requested video settings.',
+  SecurityError: 'Camera blocked by browser security settings (the page must be on HTTPS).',
+};
+
 engine.onError((err) => {
   const span = feedStatus.querySelector('span');
   const ring = feedStatus.querySelector('.status-ring');
   if (ring) ring.remove();
-  const msg = (err && err.name === 'NotAllowedError')
-    ? 'Camera blocked — allow camera access and reload.'
-    : 'Could not start camera / model. Check permissions and reload.';
+  const msg = (err && CAMERA_ERRORS[err.name])
+    || `Could not start camera / model — ${(err && (err.message || err.name)) || 'unknown error'}. See the browser console for details.`;
   if (span) span.textContent = msg;
   feedStatus.style.display = 'flex';
 });
