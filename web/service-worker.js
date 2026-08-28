@@ -6,7 +6,7 @@
    MediaPipe wasm, the hand-landmark model, fonts) so a second visit works fully
    offline. Camera access itself never touches the SW. */
 
-const CACHE = 'gestura-web-v1';
+const CACHE = 'gestura-web-v2';
 
 // same-origin core to precache on install
 const SHELL = [
@@ -70,11 +70,20 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // everything else: cache-first (these assets are versioned/immutable enough),
-  // falling back to network and caching what succeeds.
+  // Same-origin app code (css/js/html): network-first so edits always show when
+  // online, falling back to cache offline. (Was cache-first, which pinned stale
+  // JS/CSS after every change and required manual cache-busting — the same fix
+  // the Flask build's SW already carries.)
+  //
+  // Cross-origin CDN assets (TF.js, MediaPipe wasm, the model, fonts) stay
+  // cache-first: they're big, versioned by URL, and never change under us.
+  const sameOrigin = url.origin === location.origin;
+
   e.respondWith((async () => {
-    const cached = await caches.match(req);
-    if (cached) return cached;
+    if (!sameOrigin) {
+      const cached = await caches.match(req);
+      if (cached) return cached;
+    }
     try {
       const res = await fetch(req);
       // cache successful same-origin + allowed-CDN responses (incl. opaque CDN)
@@ -84,7 +93,7 @@ self.addEventListener('fetch', (e) => {
       }
       return res;
     } catch (_) {
-      return cached || Response.error();
+      return (await caches.match(req)) || Response.error();
     }
   })());
 });

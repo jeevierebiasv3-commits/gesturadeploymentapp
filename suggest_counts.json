@@ -1,15 +1,17 @@
 {
   "bigrams": {
     "hi": {
-      "Hello": 6,
-      "Hi": 6,
+      "Hello": 7,
+      "Hi": 10,
       "Okay": 2,
       "I am thirsty": 1,
       "No": 2,
-      "Well done": 4
+      "Well done": 6,
+      "I love you": 1,
+      "How can I help you?": 1
     },
     "well done": {
-      "All done": 3,
+      "All done": 5,
       "Hello": 2,
       "How are you?": 1,
       "Excuse me": 1,
@@ -17,7 +19,7 @@
       "Good Morning": 1
     },
     "all done": {
-      "Yes": 1,
+      "Yes": 2,
       "Hi": 1,
       "How are you?": 1,
       "All done": 1,
@@ -28,7 +30,7 @@
       "I love you": 1,
       "Yes": 4,
       "See you later": 3,
-      "No": 1
+      "No": 2
     },
     "good morning": {
       "Congratulations": 1,
@@ -51,7 +53,7 @@
       "Hi": 2,
       "I love you": 2,
       "All done": 1,
-      "Hello": 2,
+      "Hello": 3,
       "Congratulations": 2
     },
     "good afternoon": {
@@ -60,7 +62,8 @@
     "okay": {
       "Okay": 2,
       "Hi": 1,
-      "Excuse me": 1
+      "Excuse me": 1,
+      "Name": 1
     },
     "excuse me": {
       "Well done": 1,
@@ -94,7 +97,8 @@
       "What time is it?": 1,
       "No": 1,
       "How are you?": 2,
-      "Yes": 1
+      "Yes": 1,
+      "Okay": 1
     },
     "how are you?": {
       "Yes": 1,
@@ -135,7 +139,7 @@
       "How are you?": 1
     },
     "i": {
-      "I": 1,
+      "I": 7,
       "Sorry": 3
     },
     "sorry": {

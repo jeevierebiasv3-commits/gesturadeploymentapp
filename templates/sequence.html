@@ -92,21 +92,6 @@
       </div>
       <div class="header-right">
         <div class="btn-group">
-          <button class="ctrl-btn ctrl-btn-primary" id="sendBtn" title="Send the signed sentence to the conversation">
-            <svg class="btn-ico" viewBox="0 0 24 24" stroke="currentColor"><use href="#i-send" /></svg>
-            <span class="btn-label">Send</span>
-          </button>
-          <button class="ctrl-btn" id="micBtn" title="Speak a reply — turns your voice into text">
-            <svg class="btn-ico mic-icon" id="micIcon" viewBox="0 0 24 24" stroke="currentColor"><use href="#i-mic" /></svg>
-            <span class="btn-label" id="micLabel">Speak</span>
-          </button>
-          <button class="ctrl-btn" id="polishBtn" title="Polish signs into a natural sentence">
-            <svg class="btn-ico polish-ico" viewBox="0 0 24 24" stroke="currentColor"><use href="#i-sparkle" /></svg>
-            <span class="btn-label" id="polishLabel">Polish</span>
-          </button>
-        </div>
-
-        <div class="btn-group">
           <button class="ctrl-btn ctrl-btn-icon" id="voiceBtn" title="Toggle speech">
             <svg class="btn-ico voice-icon" id="voiceIcon" viewBox="0 0 24 24" stroke="currentColor"><use href="#i-volume" /></svg>
             <span class="btn-label" id="voiceLabel">Voice On</span>
@@ -253,7 +238,7 @@
           </div>
         </div>
 
-        <!-- LLM-polished natural sentence (shown after pressing Polish) -->
+        <!-- LLM-polished natural sentence bar (currently unused: no UI triggers /polish) -->
         <div class="polished" id="polishedBar" hidden>
           <span class="polished-label">
             <svg class="cap-ico" viewBox="0 0 24 24" stroke="currentColor"><use href="#i-sparkle" /></svg>
@@ -317,48 +302,13 @@
 
         <div class="convo-panel">
           <h2 class="panel-title">
-            <svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor"><use href="#i-chat" /></svg>
-            Conversation
-            <div class="convo-actions">
-              <button class="convo-act" id="convoCopyBtn" title="Copy transcript">
-                <svg viewBox="0 0 24 24" stroke="currentColor"><use href="#i-copy" /></svg>
-              </button>
-              <button class="convo-act" id="convoShareBtn" title="Share transcript">
-                <svg viewBox="0 0 24 24" stroke="currentColor"><use href="#i-share" /></svg>
-              </button>
-              <button class="convo-act" id="convoExportBtn" title="Export as .txt">
-                <svg viewBox="0 0 24 24" stroke="currentColor"><use href="#i-download" /></svg>
-              </button>
-              <button class="convo-act convo-clear" id="convoClearBtn" title="Clear conversation">
-                <svg viewBox="0 0 24 24" stroke="currentColor"><use href="#i-x" /></svg>
-              </button>
-            </div>
+            <svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor"><use href="#i-hand" /></svg>
+            Signs you can use
           </h2>
-
-          <div class="convo-scroll" id="convoScroll">
-            <!-- empty state doubles as the vocabulary reference -->
-            <div class="convo-empty" id="convoEmpty">
-              <div class="convo-empty-mark">
-                <svg viewBox="0 0 24 24" stroke="currentColor"><use href="#i-hand" /></svg>
-              </div>
-              <p class="convo-empty-title">No messages yet</p>
-              <p class="convo-empty-sub">Sign, then press <b>Send</b> — or press <b>Speak</b> to reply by voice.</p>
-              <div class="convo-vocab">
-                <span class="convo-vocab-label">Signs you can use</span>
-                <div class="convo-vocab-chips">
-                  {% for gesture in gestures %}
-                  <span class="vocab-chip">{{ gesture }}</span>
-                  {% endfor %}
-                </div>
-              </div>
-            </div>
-            <div class="convo-messages" id="convoMessages"></div>
-          </div>
-
-          <!-- live interim speech while the mic is listening -->
-          <div class="convo-interim" id="convoInterim" hidden>
-            <span class="convo-interim-dot"></span>
-            <span id="convoInterimText">Listening…</span>
+          <div class="convo-vocab-chips">
+            {% for gesture in gestures %}
+            <span class="vocab-chip">{{ gesture }}</span>
+            {% endfor %}
           </div>
         </div>
 

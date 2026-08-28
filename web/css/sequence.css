@@ -592,15 +592,20 @@
   border-radius: 20px;
   overflow: hidden;
   white-space: nowrap;
-  /* fade the leading edge so an over-long line dissolves instead of hard-cutting */
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 42px);
-  mask-image: linear-gradient(90deg, transparent, #000 42px);
   background: rgba(16, 18, 24, 0.55);
   border: 1px solid rgba(255, 255, 255, 0.10);
   box-shadow: 0 14px 42px -14px rgba(0, 0, 0, 0.72);
   -webkit-backdrop-filter: blur(18px) saturate(1.2);
   backdrop-filter: blur(18px) saturate(1.2);
   transition: background var(--dur) var(--ease-out);
+}
+
+/* Only an actually over-long line gets the soft leading-edge fade. When the
+   text fits (the common case) no mask is applied at all, so the first word is
+   never dimmed. `.is-clipped` is set by the caption renderer after measuring. */
+.subtitle-inner.is-clipped {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 42px);
+  mask-image: linear-gradient(90deg, transparent, #000 42px);
 }
 
 /* empty state: drop the pill chrome, leave just the soft hint */
@@ -627,6 +632,11 @@
   line-height: 1.2;
   color: var(--text-primary);
   text-shadow: 0 1px 10px rgba(0, 0, 0, 0.5);
+}
+
+/* only a word that just arrived animates in — words already on screen are
+   reused by the renderer, so they never re-fade on each state tick */
+.word.is-new {
   animation: rise 0.28s var(--ease-out);
 }
 
@@ -643,10 +653,14 @@
 .word.current {
   color: var(--accent);
   text-shadow: 0 0 18px var(--accent-glow);
-  animation: cursor-blink 1s step-start infinite;
+  animation: cursor-pulse 1.1s var(--ease-out) infinite;
 }
 
-@keyframes cursor-blink { 50% { opacity: 0.35; } }
+/* a smooth pulse, not a hard on/off blink */
+@keyframes cursor-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
 
 /* ---------------------------------------------------------------
    Big speech caption over the video (for the deaf user to read)
@@ -696,7 +710,7 @@
 }
 
 /* ---------------------------------------------------------------
-   Conversation panel (sidebar hero)
+   Signs-you-can-use panel (sidebar hero)
    --------------------------------------------------------------- */
 .convo-panel {
   flex: 1;
@@ -710,118 +724,12 @@
   box-shadow: var(--shadow-md), var(--ring);
 }
 
-/* --- Copy / Share / Export / Clear toolbar --- */
-.convo-actions {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.convo-act {
-  display: grid;
-  place-items: center;
-  width: 27px;
-  height: 27px;
-  color: var(--text-tertiary);
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--radius-xs);
-  cursor: pointer;
-  transition: color var(--dur) var(--ease-out),
-              background var(--dur) var(--ease-out),
-              border-color var(--dur) var(--ease-out);
-}
-
-.convo-act svg { width: 15px; height: 15px; }
-
-.convo-act:hover {
-  color: var(--text-primary);
-  background: var(--bg-surface);
-  border-color: var(--border);
-}
-
-.convo-act.done {
-  color: var(--ok);
-  border-color: rgba(53, 226, 155, 0.4);
-  background: rgba(53, 226, 155, 0.12);
-}
-
-.convo-act.convo-clear:hover {
-  color: var(--danger);
-  border-color: rgba(255, 84, 112, 0.4);
-  background: rgba(255, 84, 112, 0.12);
-}
-
-.convo-scroll {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding-right: 4px;
-}
-
-.convo-scroll::-webkit-scrollbar { width: 4px; }
-.convo-scroll::-webkit-scrollbar-track { background: transparent; }
-.convo-scroll::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: var(--radius-pill);
-}
-
-/* --- empty state (doubles as vocabulary reference) --- */
-.convo-empty { text-align: center; padding: 16px 6px; }
-
-.convo-empty-mark {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  margin: 4px auto 14px;
-  color: var(--accent);
-  background: var(--accent-dim);
-  border: 1px solid var(--accent-line);
-  border-radius: 14px;
-}
-
-.convo-empty-mark svg { width: 24px; height: 24px; }
-
-.convo-empty-title {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--text-primary);
-  margin-bottom: 5px;
-}
-
-.convo-empty-sub {
-  font-size: 12.5px;
-  line-height: 1.55;
-  color: var(--text-secondary);
-  max-width: 30ch;
-  margin: 0 auto;
-}
-
-.convo-empty-sub b { color: var(--accent); font-weight: 700; }
-
-.convo-vocab {
-  margin-top: 20px;
-  padding-top: 18px;
-  border-top: 1px solid var(--border);
-}
-
-.convo-vocab-label {
-  display: block;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--text-tertiary);
-  margin-bottom: 11px;
-}
-
 .convo-vocab-chips {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   justify-content: center;
+  margin-top: 14px;
 }
 
 .vocab-chip {
@@ -836,71 +744,6 @@
 }
 
 .vocab-chip:hover { color: var(--accent); border-color: var(--accent-line); }
-
-/* --- chat bubbles --- */
-.convo-messages { display: flex; flex-direction: column; gap: 13px; }
-
-.msg { display: flex; flex-direction: column; max-width: 88%; }
-.msg.signed { align-self: flex-start; align-items: flex-start; }
-.msg.spoken { align-self: flex-end; align-items: flex-end; }
-
-.msg-meta {
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--text-tertiary);
-  margin-bottom: 5px;
-  padding: 0 4px;
-}
-
-.msg-bubble {
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.45;
-  padding: 10px 14px;
-  border-radius: 15px;
-  animation: rise 0.22s var(--ease-out);
-  word-break: break-word;
-}
-
-.msg.signed .msg-bubble {
-  color: var(--text-primary);
-  background: var(--bg-surface);
-  border: 1px solid var(--border);
-  border-bottom-left-radius: 5px;
-}
-
-.msg.spoken .msg-bubble {
-  color: var(--accent-ink);
-  background: linear-gradient(150deg, var(--accent-strong), var(--accent) 78%);
-  border-bottom-right-radius: 5px;
-}
-
-/* --- live interim speech strip --- */
-.convo-interim {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin-top: 12px;
-  padding: 10px 13px;
-  font-size: 13px;
-  font-style: italic;
-  color: var(--text-secondary);
-  background: rgba(255, 84, 112, 0.09);
-  border: 1px solid rgba(255, 84, 112, 0.24);
-  border-radius: var(--radius-sm);
-}
-
-.convo-interim-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--danger);
-  flex-shrink: 0;
-  animation: rec-pulse 1s ease-in-out infinite;
-}
 
 /* ---------------------------------------------------------------
    Accessibility settings popover (Aa button)
@@ -987,7 +830,6 @@
 
 .a11y-large-cap .subtitle .word { font-size: calc(42px * var(--caption-scale, 1)); }
 .a11y-large-cap .speech-caption-text { font-size: calc(34px * var(--caption-scale, 1)); }
-.a11y-large-cap .msg-bubble { font-size: 16px; }
 
 .a11y-contrast {
   --text-secondary: rgba(255, 255, 255, 0.9);
@@ -999,10 +841,6 @@
 .a11y-contrast .word.high { color: #ffffff; }
 .a11y-contrast .word.borderline { color: #ffd75e; }
 .a11y-contrast .speech-caption { background: #000; border-color: var(--accent); }
-.a11y-contrast .msg.signed .msg-bubble {
-  background: var(--bg-elevated);
-  border-color: var(--border-strong);
-}
 .a11y-contrast .seg-status,
 .a11y-contrast .debug-panel { background: #000; }
 
@@ -1055,7 +893,6 @@
   }
 
   .sidebar { width: 100%; }
-  .convo-panel { min-height: 46vh; }
 }
 
 /* ---- Phone: icon-only buttons, tighter type ---- */
@@ -1086,14 +923,11 @@
   .debug-panel { min-width: 0; left: 12px; right: 12px; top: 12px; }
   .polished { flex-wrap: wrap; gap: 10px; padding: 13px 15px; }
   .polished-text { font-size: 16px; }
-
-  .convo-panel { min-height: 50vh; padding: 16px 13px 13px; }
 }
 
 /* ---- Tiny phones ---- */
 @media (max-width: 380px) {
   .ctrl-btn { padding: 9px 11px; }
-  .convo-actions { gap: 3px; }
 }
 
 /* ---- Large / ultrawide ---- */
@@ -1444,36 +1278,8 @@
   .action-dock .ctrl-btn.listening { color: var(--danger); background: rgba(255, 84, 112, 0.14); }
   .action-dock #polishBtn.polishing { color: var(--accent); background: var(--accent-dim); }
 
-  /* ---- Chat: conversation fills the screen ---- */
+  /* ---- Signs: vocabulary reference fills the screen ---- */
   .convo-panel { width: 100%; min-height: 0; padding-top: 16px; }
-  /* the "CONVERSATION" title + copy/share/export/clear row is dropped on
-     mobile — the Chat tab already names the screen. (Desktop keeps them.) */
-  .convo-panel .panel-title { display: none; }
-  /* drop the "No messages yet" placeholder on mobile — keep only the sign
-     reference chips below it. (Desktop keeps the full empty state.) */
-  .convo-empty-mark,
-  .convo-empty-title,
-  .convo-empty-sub { display: none; }
-  .convo-empty { padding-top: 4px; }
-  .convo-vocab { margin-top: 0; border-top: none; padding-top: 4px; }
-
-  /* bigger, finger-friendly action buttons with real press feedback —
-     the 27px desktop targets were too small to reliably tap, and with no
-     hover on touch a successful tap gave no visible response. */
-  .convo-actions { gap: 6px; }
-  .convo-act {
-    width: 40px;
-    height: 40px;
-    border-radius: var(--radius-sm);
-  }
-  .convo-act svg { width: 19px; height: 19px; }
-  .convo-act:active { background: var(--bg-surface); transform: scale(0.9); }
-  .convo-act.convo-clear:active {
-    color: var(--danger);
-    background: rgba(255, 84, 112, 0.16);
-  }
-  /* nothing to act on yet → dim, so an empty tap reads as intentional */
-  .convo-act:disabled { opacity: 0.32; }
 
   /* ---- Practice: card sits at the top, room to scroll ---- */
   .practice-card { width: 100%; }

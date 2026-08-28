@@ -12,8 +12,6 @@ const voiceBtn = document.getElementById('voiceBtn');
 const voiceIcon = document.getElementById('voiceIcon');
 const voiceLabel = document.getElementById('voiceLabel');
 const clearBtn = document.getElementById('clearBtn');
-const polishBtn = document.getElementById('polishBtn');
-const polishLabel = document.getElementById('polishLabel');
 const polishedBar = document.getElementById('polishedBar');
 const polishedText = document.getElementById('polishedText');
 const polishedSpeak = document.getElementById('polishedSpeak');
@@ -25,20 +23,6 @@ const debugTop = document.getElementById('debugTop');
 const debugConf = document.getElementById('debugConf');
 const debugMargin = document.getElementById('debugMargin');
 const debugHint = document.getElementById('debugHint');
-// two-way conversation elements
-const micBtn = document.getElementById('micBtn');
-const micIcon = document.getElementById('micIcon');
-const micLabel = document.getElementById('micLabel');
-const sendBtn = document.getElementById('sendBtn');
-const convoClearBtn = document.getElementById('convoClearBtn');
-const convoCopyBtn = document.getElementById('convoCopyBtn');
-const convoShareBtn = document.getElementById('convoShareBtn');
-const convoExportBtn = document.getElementById('convoExportBtn');
-const convoScroll = document.getElementById('convoScroll');
-const convoEmpty = document.getElementById('convoEmpty');
-const convoMessages = document.getElementById('convoMessages');
-const convoInterim = document.getElementById('convoInterim');
-const convoInterimText = document.getElementById('convoInterimText');
 const speechCaption = document.getElementById('speechCaption');
 const speechCaptionText = document.getElementById('speechCaptionText');
 
@@ -98,13 +82,6 @@ clearBtn.addEventListener('click', () => {
 let polishing = false;
 let lastPolished = '';
 
-function setPolishing(on) {
-  polishing = on;
-  polishBtn.disabled = on;
-  polishBtn.classList.toggle('polishing', on);
-  polishLabel.textContent = on ? 'Polishing…' : 'Polish';
-}
-
 function hidePolished() {
   polishedBar.hidden = true;
   polishedText.textContent = '';
@@ -123,24 +100,6 @@ function showPolished(text, isError) {
   void polishedBar.offsetWidth;
   polishedBar.classList.add('pop');
 }
-
-polishBtn.addEventListener('click', () => {
-  if (polishing) return;                 // guard against double-clicks
-  setPolishing(true);
-  fetch('/polish', { method: 'POST' })
-    .then(r => r.json())
-    .then(data => {
-      if (data && data.ok) {
-        lastPolished = data.polished;
-        showPolished(data.polished, false);
-        if (voiceOn) speak(data.polished);   // reuse the existing TTS helper
-      } else {
-        showPolished((data && data.error) || 'Could not polish.', true);
-      }
-    })
-    .catch(() => showPolished('Could not reach the server.', true))
-    .finally(() => setPolishing(false));
-});
 
 polishedSpeak.addEventListener('click', () => {
   if (lastPolished) speak(lastPolished);
@@ -374,242 +333,72 @@ function highlightGesture(word) {
 // only ever shows the most recent words so it stays one clean line, like a
 // modern live-caption strip, instead of an ever-growing wall of text.
 const MAX_CAPTION_WORDS = 7;
+// State arrives many times a second, so the caption is reconciled rather than
+// rebuilt: an unchanged line touches no DOM at all, and a word already on
+// screen keeps its node (and so never replays its fade-in). Rebuilding was
+// what made the subtitle flicker.
+let captionKey = null;
 function renderSentence(sentence, collecting) {
-  subtitleInner.innerHTML = '';
-  if ((!sentence || sentence.length === 0) && !collecting) {
+  const shown = (sentence || []).slice(-MAX_CAPTION_WORDS);
+  const key = shown.map(i => i.word + (i.conf >= 90 ? '#h' : '#b')).join('')
+            + (collecting ? '#c' : '');
+  if (key === captionKey) return;
+  captionKey = key;
+
+  if (shown.length === 0 && !collecting) {
     subtitleInner.innerHTML = HINT;
+    subtitleInner.classList.remove('is-clipped');
     return;
   }
-  const words = sentence || [];
-  const shown = words.slice(-MAX_CAPTION_WORDS);
-  shown.forEach(item => {
-    const span = document.createElement('span');
-    span.className = 'word ' + (item.conf >= 90 ? 'high' : 'borderline');
-    span.textContent = item.word;
-    subtitleInner.appendChild(span);
+  if (subtitleInner.querySelector('.subtitle-hint')) subtitleInner.innerHTML = '';
+
+  // the caret always trails the words, so pull it out while reconciling
+  let caret = subtitleInner.querySelector('.word.current');
+  if (caret) caret.remove();
+
+  const spans = Array.from(subtitleInner.querySelectorAll('.word'));
+  shown.forEach((item, i) => {
+    let span = spans[i];
+    const fresh = !span;
+    if (fresh) {
+      span = document.createElement('span');
+      subtitleInner.appendChild(span);
+    }
+    const cls = 'word ' + (item.conf >= 90 ? 'high' : 'borderline') + (fresh ? ' is-new' : '');
+    if (span.textContent !== item.word) span.textContent = item.word;
+    if (span.className !== cls) span.className = cls;
   });
+  spans.slice(shown.length).forEach(s => s.remove());
+
   if (collecting) {
-    const cur = document.createElement('span');
-    cur.className = 'word current';
-    cur.textContent = '…';
-    subtitleInner.appendChild(cur);
+    if (!caret) {
+      caret = document.createElement('span');
+      caret.className = 'word current';
+      caret.textContent = '…';
+    }
+    subtitleInner.appendChild(caret);
   }
+  updateCaptionClip();
 }
 
-// ===================================================================
-//  Two-way conversation: sign -> text bubbles + speech -> text reply
-// ===================================================================
-
-let latestSentenceWords = [];   // most recent server sentence (for Send)
-const transcript = [];          // {kind, text, time} — for copy/share/export
-
-function timeStamp() {
-  const d = new Date();
-  let h = d.getHours();
-  const m = d.getMinutes();
-  const ampm = h >= 12 ? 'PM' : 'AM';
-  h = h % 12 || 12;
-  return h + ':' + String(m).padStart(2, '0') + ' ' + ampm;
-}
-
-function addMessage(kind, text) {
-  text = (text || '').trim();
-  if (!text) return;
-  convoEmpty.hidden = true;
-
-  const time = timeStamp();
-  transcript.push({ kind, text, time });
-
-  const msg = document.createElement('div');
-  msg.className = 'msg ' + kind;               // 'signed' | 'spoken'
-
-  const meta = document.createElement('div');
-  meta.className = 'msg-meta';
-  meta.textContent = (kind === 'signed' ? 'Signed' : 'Spoken') + ' · ' + time;
-
-  const bubble = document.createElement('div');
-  bubble.className = 'msg-bubble';
-  bubble.textContent = text;
-
-  msg.appendChild(meta);
-  msg.appendChild(bubble);
-  convoMessages.appendChild(msg);
-  convoScroll.scrollTop = convoScroll.scrollHeight;
-}
-
-// --- Copy / Share / Export the transcript ---
-function transcriptToText() {
-  return transcript
-    .map(m => `[${m.time}] ${m.kind === 'signed' ? 'Signed' : 'Spoken'}: ${m.text}`)
-    .join('\n');
-}
-
-function flashAct(btn, ok) {
-  const prev = btn.innerHTML;
-  btn.innerHTML = ok ? '&#10003;' : '&#10005;';
-  btn.classList.toggle('done', ok);
-  setTimeout(() => { btn.innerHTML = prev; btn.classList.remove('done'); }, 1000);
-}
-
-convoCopyBtn.addEventListener('click', async () => {
-  if (!transcript.length) { flashAct(convoCopyBtn, false); return; }
-  try {
-    await navigator.clipboard.writeText(transcriptToText());
-    flashAct(convoCopyBtn, true);
-  } catch (_) {
-    flashAct(convoCopyBtn, false);
+// The leading-edge fade is only correct when the line genuinely overflows the
+// pill; measure the words and let CSS mask only in that case.
+function updateCaptionClip() {
+  const style = getComputedStyle(subtitleInner);
+  const gap = parseFloat(style.columnGap) || 0;
+  const kids = subtitleInner.children;
+  let used = 0;
+  for (let i = 0; i < kids.length; i++) {
+    used += kids[i].getBoundingClientRect().width + (i ? gap : 0);
   }
-});
-
-convoShareBtn.addEventListener('click', async () => {
-  if (!transcript.length) { flashAct(convoShareBtn, false); return; }
-  const text = transcriptToText();
-  if (navigator.share) {
-    try {
-      await navigator.share({ title: 'Gestura conversation', text });
-      flashAct(convoShareBtn, true);
-    } catch (_) { /* user cancelled — no error state */ }
-  } else {
-    // no Web Share API (most desktops): fall back to copying
-    try {
-      await navigator.clipboard.writeText(text);
-      flashAct(convoShareBtn, true);
-    } catch (_) {
-      flashAct(convoShareBtn, false);
-    }
-  }
-});
-
-convoExportBtn.addEventListener('click', () => {
-  if (!transcript.length) { flashAct(convoExportBtn, false); return; }
-  const header = 'Gestura conversation\n' +
-                 '='.repeat(28) + '\n\n';
-  const blob = new Blob([header + transcriptToText() + '\n'], { type: 'text/plain' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  const d = new Date();
-  const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}` +
-                `${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}` +
-                `${String(d.getMinutes()).padStart(2, '0')}`;
-  a.href = url;
-  a.download = `gestura-${stamp}.txt`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
-  flashAct(convoExportBtn, true);
-});
-
-// --- Send: commit the current signed sentence into the conversation ---
-function flashSend(label) {
-  const prev = sendBtn.innerHTML;
-  sendBtn.innerHTML = label;
-  sendBtn.disabled = true;
-  setTimeout(() => { sendBtn.innerHTML = prev; sendBtn.disabled = false; }, 900);
+  const avail = subtitleInner.clientWidth
+              - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  subtitleInner.classList.toggle('is-clipped', used > avail + 1);
 }
 
-sendBtn.addEventListener('click', () => {
-  // prefer the polished sentence if it's on screen, else the raw signs
-  const text = ((!polishedBar.hidden && lastPolished)
-                ? lastPolished : latestSentenceWords.join(' ')).trim();
-  if (!text) { flashSend('Nothing yet'); return; }
-  addMessage('signed', text);
-  if (voiceOn) speak(text);                 // let the hearing person hear it
-  fetch('/clear', { method: 'POST' }).catch(() => {});  // fresh next turn
-  hidePolished();
-  latestSentenceWords = [];
-});
+window.addEventListener('resize', updateCaptionClip);
 
-// --- Clear the whole conversation transcript ---
-convoClearBtn.addEventListener('click', () => {
-  convoMessages.innerHTML = '';
-  transcript.length = 0;
-  convoEmpty.hidden = false;
-});
-
-// ------------------------------------------------------------------
-//  Speech-to-text reply lane (Web Speech API - in-browser, free)
-// ------------------------------------------------------------------
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-let recognition = null;
-let listening = false;
-let captionTimer = null;
-
-function showCaption(text, interim) {
-  speechCaptionText.textContent = text;
-  speechCaption.classList.toggle('interim', !!interim);
-  speechCaption.hidden = !text;
-  if (captionTimer) clearTimeout(captionTimer);
-  if (!interim && text) {                   // linger final captions, then fade
-    captionTimer = setTimeout(() => { speechCaption.hidden = true; }, 6000);
-  }
-}
-
-function applyMicButton() {
-  micBtn.classList.toggle('listening', listening);
-  micLabel.textContent = listening ? 'Listening…' : 'Speak';
-}
-
-if (!SR) {
-  micBtn.disabled = true;
-  micLabel.textContent = 'No mic';
-  micBtn.title = 'Speech recognition needs Chrome or Edge';
-} else {
-  recognition = new SR();
-  recognition.lang = 'en-US';
-  recognition.interimResults = true;
-  recognition.continuous = true;
-
-  recognition.onresult = (e) => {
-    let interim = '', finalTxt = '';
-    for (let i = e.resultIndex; i < e.results.length; i++) {
-      const r = e.results[i];
-      if (r.isFinal) finalTxt += r[0].transcript;
-      else interim += r[0].transcript;
-    }
-    if (interim) {
-      convoInterim.hidden = false;
-      convoInterimText.textContent = interim;
-      showCaption(interim, true);
-    }
-    if (finalTxt.trim()) {
-      addMessage('spoken', finalTxt);
-      showCaption(finalTxt.trim(), false);
-      convoInterim.hidden = true;
-      convoInterimText.textContent = '';
-    }
-  };
-
-  // Chrome ends recognition after a pause - restart while still toggled on
-  recognition.onend = () => {
-    if (listening) { try { recognition.start(); } catch (_) {} }
-    else { convoInterim.hidden = true; }
-  };
-
-  recognition.onerror = (e) => {
-    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
-      listening = false;
-      applyMicButton();
-      convoInterim.hidden = true;
-      showCaption('Microphone blocked - allow mic access to use Speak.', false);
-    }
-    // 'no-speech' / 'aborted' are transient; onend restarts if still listening
-  };
-
-  micBtn.addEventListener('click', () => {
-    listening = !listening;
-    applyMicButton();
-    if (listening) {
-      try { recognition.start(); } catch (_) {}
-      convoInterim.hidden = false;
-      convoInterimText.textContent = 'Listening…';
-    } else {
-      recognition.stop();
-      convoInterim.hidden = true;
-    }
-  });
-}
-applyMicButton();
+let latestSentenceWords = [];   // most recent server sentence
 
 videoFeed.addEventListener('load', () => {
   feedStatus.style.display = 'none';
