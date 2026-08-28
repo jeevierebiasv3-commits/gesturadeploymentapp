@@ -276,7 +276,6 @@ export class Engine {
       last_conf: lastConf,
       speak_seq: this.speakSeq,
       speak_word: this.speakWord,
-      suggestions: [],
       last_committed: this.lastCommitted,
       last_debug: this.lastDebug,
       motion: Math.round(motion * 1e4) / 1e4,

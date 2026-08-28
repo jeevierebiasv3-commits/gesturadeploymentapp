@@ -5,8 +5,9 @@
 // data plumbing (EventSource/MJPEG/fetch routes) is swapped for the engine.
 //
 // Dropped vs. the server build: LLM "Polish" and next-sign autocomplete (both
-// were server-only). Everything else (TTS, speech-to-text, conversation,
-// practice, accessibility, camera tools, mobile tabs) is preserved.
+// were server-only and are not part of this build). Everything else (TTS,
+// speech-to-text, conversation, practice, accessibility, camera tools, mobile
+// tabs) is preserved.
 
 import { Engine, CONFIG } from "./engine.js";
 
@@ -21,7 +22,6 @@ const voiceBtn = document.getElementById('voiceBtn');
 const voiceIcon = document.getElementById('voiceIcon');
 const voiceLabel = document.getElementById('voiceLabel');
 const clearBtn = document.getElementById('clearBtn');
-const suggestionsEl = document.getElementById('suggestions');
 const debugBtn = document.getElementById('debugBtn');
 const debugPanel = document.getElementById('debugPanel');
 const debugVerdict = document.getElementById('debugVerdict');
@@ -82,26 +82,6 @@ voiceBtn.addEventListener('click', () => {
 clearBtn.addEventListener('click', () => {
   engine.clear();
 });
-
-// --- next-sign autocomplete chips (dropped in the static build; always empty) --
-function renderSuggestions(suggestions) {
-  const list = suggestions || [];
-  if (!list.length) {
-    suggestionsEl.hidden = true;
-    suggestionsEl.innerHTML = '';
-    return;
-  }
-  suggestionsEl.innerHTML = '';
-  list.forEach(word => {
-    const chip = document.createElement('button');
-    chip.className = 'suggestion-chip';
-    chip.textContent = word;
-    chip.title = 'Likely next sign';
-    chip.addEventListener('click', () => highlightGesture(word));
-    suggestionsEl.appendChild(chip);
-  });
-  suggestionsEl.hidden = false;
-}
 
 // --- diagnostics: show WHY the last sign did / didn't translate ---
 let debugOn = false;
@@ -367,7 +347,6 @@ function onState(data) {
   }
 
   renderSentence(data.sentence, data.collecting);
-  renderSuggestions(data.suggestions);
   latestSentenceWords = (data.sentence || []).map(item => item.word);
 
   const dbg = data.last_debug;

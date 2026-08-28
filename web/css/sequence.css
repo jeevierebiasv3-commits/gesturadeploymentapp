@@ -6,8 +6,8 @@
    Every selector the JS touches is preserved by name.
    ============================================================ */
 
-/* [hidden] must always beat the display rules below (.polished /
-   .a11y-menu use display:flex). Keeps JS `.hidden = true` reliable. */
+/* [hidden] must always beat the display rules below (.a11y-menu uses
+   display:flex). Keeps JS `.hidden = true` reliable. */
 [hidden] { display: none !important; }
 
 /* shared icon sizing for the inline SVG sprite */
@@ -115,18 +115,6 @@
   transform-origin: center;
 }
 
-/* --- Polish loading state --- */
-#polishBtn.polishing {
-  color: var(--accent);
-  background: var(--accent-dim);
-  cursor: progress;
-}
-
-#polishBtn.polishing .polish-ico {
-  animation: spin 0.9s linear infinite;
-  transform-origin: center;
-}
-
 /* --- Debug active state --- */
 .ctrl-btn.active {
   color: var(--accent);
@@ -136,109 +124,6 @@
 @keyframes rec-pulse {
   0%, 100% { transform: scale(1); opacity: 1; }
   50% { transform: scale(1.28); opacity: 0.55; }
-}
-
-/* ---------------------------------------------------------------
-   Polished natural-sentence panel (below the feed)
-   --------------------------------------------------------------- */
-.polished {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-top: 16px;
-  padding: 15px 18px;
-  background: var(--bg-card);
-  border: 1px solid var(--accent-line);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-md), var(--ring);
-}
-
-.polished.pop { animation: rise 0.3s var(--ease-out); }
-
-.polished-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--accent);
-  background: var(--accent-dim);
-  border: 1px solid var(--accent-line);
-  padding: 5px 11px;
-  border-radius: var(--radius-xs);
-}
-
-.polished-text {
-  flex: 1;
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 1.35;
-  color: var(--text-primary);
-}
-
-.polished-text.is-error { font-weight: 500; color: var(--warn); }
-
-.polished-speak {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 36px;
-  height: 36px;
-  color: var(--text-secondary);
-  background: var(--bg-surface);
-  border: 1px solid var(--border);
-  border-radius: 50%;
-  cursor: pointer;
-  transition: color var(--dur) var(--ease-out),
-              background var(--dur) var(--ease-out),
-              border-color var(--dur) var(--ease-out);
-}
-
-.polished-speak svg { width: 16px; height: 16px; }
-
-.polished-speak:hover {
-  color: var(--accent);
-  border-color: var(--accent-line);
-  background: var(--accent-dim);
-}
-
-/* ---------------------------------------------------------------
-   Next-sign autocomplete chips
-   --------------------------------------------------------------- */
-.suggestions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 14px;
-  pointer-events: auto;
-}
-
-.suggestion-chip {
-  font-family: var(--font-sans);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-primary);
-  background: rgba(10, 11, 15, 0.72);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-pill);
-  padding: 6px 14px;
-  cursor: pointer;
-  transition: color var(--dur) var(--ease-out),
-              background var(--dur) var(--ease-out),
-              border-color var(--dur) var(--ease-out);
-}
-
-.suggestion-chip::before { content: "→ "; color: var(--accent); }
-
-.suggestion-chip:hover {
-  color: var(--accent);
-  border-color: var(--accent-line);
-  background: var(--accent-dim);
 }
 
 /* ---------------------------------------------------------------
@@ -921,8 +806,6 @@
   .a11y-large-cap .speech-caption-text { font-size: calc(24px * var(--caption-scale, 1)); }
 
   .debug-panel { min-width: 0; left: 12px; right: 12px; top: 12px; }
-  .polished { flex-wrap: wrap; gap: 10px; padding: 13px 15px; }
-  .polished-text { font-size: 16px; }
 }
 
 /* ---- Tiny phones ---- */
@@ -1247,7 +1130,6 @@
     aspect-ratio: auto;      /* fill the column, not a fixed ratio */
     min-height: 0;
   }
-  .polished { margin-top: 0; }
 
   /* the relocated primary actions, docked under the camera */
   .action-dock {
@@ -1276,7 +1158,6 @@
     box-shadow: 0 8px 20px -10px var(--accent-glow);
   }
   .action-dock .ctrl-btn.listening { color: var(--danger); background: rgba(255, 84, 112, 0.14); }
-  .action-dock #polishBtn.polishing { color: var(--accent); background: var(--accent-dim); }
 
   /* ---- Signs: vocabulary reference fills the screen ---- */
   .convo-panel { width: 100%; min-height: 0; padding-top: 16px; }
