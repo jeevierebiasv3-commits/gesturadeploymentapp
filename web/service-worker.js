@@ -6,7 +6,7 @@
    MediaPipe wasm, the hand-landmark model, fonts) so a second visit works fully
    offline. Camera access itself never touches the SW. */
 
-const CACHE = 'gestura-web-v2';
+const CACHE = 'gestura-web-v3';
 
 // same-origin core to precache on install
 const SHELL = [

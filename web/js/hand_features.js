@@ -71,6 +71,22 @@ function linspace(a, b, n) {
 // MediaPipe Tasks HandLandmarker result -> flat 126 raw floats (Left, Right).
 // `landmarks`: array (per hand) of 21 {x,y,z}. `handednesses`: array (per hand)
 // of [{categoryName: "Left"|"Right", ...}]. Missing hand -> zeros for its slot.
+//
+// !! THE LABEL IS INVERTED ON PURPOSE — do not "fix" it back. !!
+// The training data was collected through the LEGACY solution
+// (mp.solutions.hands, see hand_features.make_hands), which documents that it
+// "determines handedness assuming the input image is mirrored, i.e. taken with
+// a front-facing/selfie camera". This build uses the newer MediaPipe TASKS
+// HandLandmarker, which does NOT apply that selfie assumption — it labels the
+// hand as it appears in the image it was given. Both are handed the SAME
+// mirrored frame here, so on every frame they disagree: measured on 29 frames
+// of the reference ASL video, legacy said "Left" and Tasks said "Right" 29/29
+// times (the landmark coordinates themselves agree to ~0.01, which the model
+// shrugs off). Swapping which 63-slot a hand lands in is catastrophic and NOT
+// covered by the mirror augmentation — augment()'s mirror() swaps the slots AND
+// negates x, which stays a geometrically valid hand; a bare slot swap does not.
+// Measured on 75 held-out clips: correct-and-accepted falls from 88% to 1%.
+// So map Tasks' label back to the legacy convention the model was trained on.
 export function extractRawHands(landmarks, handednesses) {
   const left = new Array(PER_HAND).fill(0.0);
   const right = new Array(PER_HAND).fill(0.0);
@@ -86,7 +102,8 @@ export function extractRawHands(landmarks, handednesses) {
         coords[i * 3 + 1] = lm[i].y;
         coords[i * 3 + 2] = lm[i].z;
       }
-      if (label === "Left") {
+      // inverted (see the note above): Tasks "Right" == legacy "Left"
+      if (label === "Right") {
         for (let i = 0; i < PER_HAND; i++) left[i] = coords[i];
       } else {
         for (let i = 0; i < PER_HAND; i++) right[i] = coords[i];
